@@ -127,6 +127,46 @@ pub(super) fn parse_custom_curve(json: &str) -> Option<Vec<CurvePoint>> {
     Some(points)
 }
 
+/// Default EMA smoothing factors for fan curve control (slow rise damps compile/burst spikes).
+pub const FAN_EMA_ALPHA_UP: f64 = 0.12;
+pub const FAN_EMA_ALPHA_DOWN: f64 = 0.10;
+/// Maximum fan duty-cycle change (% per 1s tick) during normal operation.
+pub const FAN_SLEW_UP_STEP: u32 = 4;
+pub const FAN_SLEW_DOWN_STEP: u32 = 2;
+
+/// Asymmetric exponential moving average for fan curves so brief CPU bursts do not
+/// immediately spike fan RPM while sustained loads still converge smoothly.
+pub fn smooth_temp_ema(prev: Option<f64>, raw: f64) -> f64 {
+    if raw <= 0.0 {
+        return prev.unwrap_or(raw);
+    }
+    match prev {
+        None => raw,
+        Some(p) => {
+            let alpha = if raw >= p {
+                FAN_EMA_ALPHA_UP
+            } else {
+                FAN_EMA_ALPHA_DOWN
+            };
+            p + alpha * (raw - p)
+        }
+    }
+}
+
+/// Limit per-tick fan duty-cycle jumps so fans ramp up/down smoothly.
+pub fn slew_rate_limit_pct(prev: Option<u32>, target: u32, bypass: bool) -> u32 {
+    let clamped = target.clamp(0, 100);
+    if bypass || clamped == 0 {
+        return clamped;
+    }
+    match prev {
+        None => clamped,
+        Some(p) if clamped > p => (p + FAN_SLEW_UP_STEP).min(clamped),
+        Some(p) if clamped < p => p.saturating_sub(FAN_SLEW_DOWN_STEP).max(clamped),
+        Some(_) => clamped,
+    }
+}
+
 /// Fan stop (0%) is only permitted below 50°C (#346).
 pub fn curve_target_pct(points: &[CurvePoint], temp: f64, minimum_manual_pwm: u32) -> u32 {
     let mut target_pct = (evaluate_spline(points, temp).round() as u32).clamp(0, 100);
@@ -387,6 +427,22 @@ mod tests {
         assert_eq!(pct_to_pwm(0), 0);
         assert_eq!(pct_to_pwm(50), 128);
         assert_eq!(pct_to_pwm(100), 255);
+    }
+
+    #[test]
+    fn ema_and_slew_rate_damp_brief_spikes() {
+        let mut ema = Some(48.0);
+        // 2-second 80C spike should barely nudge the smoothed temperature
+        for _ in 0..2 {
+            ema = Some(smooth_temp_ema(ema, 80.0));
+        }
+        assert!(ema.unwrap() < 56.0, "EMA spiked too fast: {:?}", ema);
+
+        // Slew-rate limiter caps step size unless bypassed
+        assert_eq!(slew_rate_limit_pct(Some(30), 80, false), 34);
+        assert_eq!(slew_rate_limit_pct(Some(60), 40, false), 58);
+        assert_eq!(slew_rate_limit_pct(Some(30), 80, true), 80);
+        assert_eq!(slew_rate_limit_pct(Some(32), 0, false), 0);
     }
 
     #[test]

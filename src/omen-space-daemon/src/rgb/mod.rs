@@ -1060,16 +1060,7 @@ impl RgbService {
                             )
                         };
                         let (r, g_c, b) = compute_anim_color(
-                            mode_str,
-                            anim_step,
-                            eff_idx,
-                            zone_count,
-                            r1,
-                            g1,
-                            b1,
-                            r2,
-                            g2,
-                            b2,
+                            mode_str, anim_step, eff_idx, zone_count, r1, g1, b1, r2, g2, b2,
                         );
                         *slot = (
                             (r as f64 * scaler) as u8,

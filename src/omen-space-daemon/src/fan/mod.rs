@@ -424,11 +424,8 @@ impl FanService {
                         state.auto_fan_activated_at = Some(std::time::Instant::now());
                     }
 
-                    let applied_pct = slew_rate_limit_pct(
-                        last_applied_pct,
-                        desired_pct,
-                        smoothed_temp >= 88.0,
-                    );
+                    let applied_pct =
+                        slew_rate_limit_pct(last_applied_pct, desired_pct, smoothed_temp >= 88.0);
                     last_applied_pct = Some(applied_pct);
                     write_pwm_duty(&mut state, applied_pct).await;
                 }
@@ -460,11 +457,8 @@ impl FanService {
                         }
                     }
 
-                    let applied_pct = slew_rate_limit_pct(
-                        last_applied_pct,
-                        desired_pct,
-                        smoothed_temp >= 88.0,
-                    );
+                    let applied_pct =
+                        slew_rate_limit_pct(last_applied_pct, desired_pct, smoothed_temp >= 88.0);
                     last_applied_pct = Some(applied_pct);
                     write_pwm_duty(&mut state, applied_pct).await;
                 }

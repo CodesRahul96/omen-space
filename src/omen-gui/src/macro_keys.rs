@@ -658,6 +658,21 @@ fn read_dmi_field(path: &str) -> String {
         .unwrap_or_else(|| i18n::t("macro_detect_unknown").to_string())
 }
 
+fn verified_header_badge_text(board_name: &str) -> (String, String) {
+    let board = board_name.trim();
+    if !board.is_empty() && board != i18n::t("macro_detect_unknown") {
+        (
+            i18n::t("macro_source_verified_board_badge").replace("{board}", board),
+            i18n::t("macro_source_verified_tooltip").replace("{board}", board),
+        )
+    } else {
+        (
+            i18n::t("macro_source_verified_badge").to_string(),
+            i18n::t("macro_source_verified_tooltip_generic").to_string(),
+        )
+    }
+}
+
 fn hardware_snapshot() -> HardwareSnapshot {
     HardwareSnapshot {
         board_name: read_dmi_field("/sys/class/dmi/id/board_name"),
@@ -1037,10 +1052,28 @@ pub fn build_page() -> gtk::Box {
             .halign(gtk::Align::Start)
             .build(),
     );
-    let header_badge = gtk::Label::builder()
-        .label(i18n::t("macro_experimental_badge"))
-        .css_classes(["badge-warn"])
+    let exp_header_badge = gtk::Box::builder()
+        .orientation(gtk::Orientation::Horizontal)
+        .spacing(5)
+        .tooltip_text(i18n::t("macro_experimental_tooltip"))
+        .css_classes(["badge-warn", "macro-exp-badge"])
         .valign(gtk::Align::Center)
+        .build();
+    exp_header_badge.append(
+        &gtk::Image::builder()
+            .icon_name("os-flask-symbolic")
+            .pixel_size(13)
+            .build(),
+    );
+    let exp_header_badge_label = gtk::Label::builder()
+        .label(i18n::t("macro_experimental_badge"))
+        .build();
+    exp_header_badge.append(&exp_header_badge_label);
+    title_row.append(&exp_header_badge);
+    let header_badge = gtk::Label::builder()
+        .css_classes(["badge-ok"])
+        .valign(gtk::Align::Center)
+        .visible(false)
         .build();
     title_row.append(&header_badge);
     let title_spacer = gtk::Box::builder().hexpand(true).build();
@@ -1785,26 +1818,37 @@ pub fn build_page() -> gtk::Box {
     };
 
     let apply_source_ui = {
+        let exp_badge_w = exp_header_badge.downgrade();
+        let exp_badge_label_w = exp_header_badge_label.downgrade();
         let header_badge_w = header_badge.downgrade();
         let exp_bar_w = exp_bar.downgrade();
         let state_c = state.clone();
-        Rc::new(move |source: &str, remap: bool| {
+        Rc::new(move |source: &str, remap: bool, board_name: &str| {
             *state_c.macro_source.borrow_mut() = source.to_string();
             state_c.remap_enabled.set(remap);
+            let (label_key, tooltip_key) = match source {
+                "experimental" => (
+                    "macro_source_experimental_badge",
+                    "macro_source_experimental_tooltip",
+                ),
+                _ => ("macro_experimental_badge", "macro_experimental_tooltip"),
+            };
+            if let Some(exp_label) = exp_badge_label_w.upgrade() {
+                exp_label.set_label(i18n::t(label_key));
+            }
+            if let Some(exp_badge) = exp_badge_w.upgrade() {
+                exp_badge.set_tooltip_text(Some(i18n::t(tooltip_key)));
+                exp_badge.set_css_classes(&["badge-warn", "macro-exp-badge"]);
+            }
             if let Some(badge) = header_badge_w.upgrade() {
-                match source {
-                    "verified" => {
-                        badge.set_label(i18n::t("macro_source_verified_badge"));
-                        badge.set_css_classes(&["badge-ok"]);
-                    }
-                    "experimental" => {
-                        badge.set_label(i18n::t("macro_source_experimental_badge"));
-                        badge.set_css_classes(&["badge-warn"]);
-                    }
-                    _ => {
-                        badge.set_label(i18n::t("macro_experimental_badge"));
-                        badge.set_css_classes(&["badge-neutral"]);
-                    }
+                if source == "verified" {
+                    let (label, tooltip) = verified_header_badge_text(board_name);
+                    badge.set_label(&label);
+                    badge.set_tooltip_text(Some(&tooltip));
+                    badge.set_css_classes(&["badge-ok"]);
+                    badge.set_visible(true);
+                } else {
+                    badge.set_visible(false);
                 }
             }
             if let Some(bar) = exp_bar_w.upgrade() {
@@ -1900,13 +1944,16 @@ pub fn build_page() -> gtk::Box {
                 .await;
                 match res {
                     Ok(()) => {
-                        let source = crate::settings_backup_ui::on_runtime(async {
-                            Ok::<String, String>(crate::daemon_client::get_macro_source().await)
+                        let (source, board_name) = crate::settings_backup_ui::on_runtime(async {
+                            Ok::<(String, String), String>((
+                                crate::daemon_client::get_macro_source().await,
+                                read_dmi_field("/sys/class/dmi/id/board_name"),
+                            ))
                         })
                         .await
-                        .unwrap_or_else(|_| "experimental".to_string());
+                        .unwrap_or_else(|_| ("experimental".to_string(), String::new()));
                         support_c2.set(true);
-                        apply_src_c2(&source, remap);
+                        apply_src_c2(&source, remap, &board_name);
                         if let Some(exp) = models_exp_w2.upgrade() {
                             exp.set_expanded(false);
                         }
@@ -1984,7 +2031,7 @@ pub fn build_page() -> gtk::Box {
                 let snap = hardware_snapshot();
                 let remap = hwdb_has_board_remap(&snap.board_name);
                 support_c.set(supported);
-                apply_src_c(&source, remap);
+                apply_src_c(&source, remap, &snap.board_name);
                 update_detect_c(&snap);
 
                 if let Some(hw_row) = hw_row_w.upgrade() {
@@ -3297,5 +3344,27 @@ mod tests {
         assert_eq!(parsed["macro_guide_dismissed"], serde_json::json!(true));
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn verified_header_badge_text_formats_board_and_falls_back() {
+        let (label, tooltip) = verified_header_badge_text(" 88F7 ");
+        assert!(label.contains("88F7"));
+        assert!(tooltip.contains("88F7"));
+
+        let (empty_label, empty_tooltip) = verified_header_badge_text("");
+        assert_eq!(empty_label, i18n::t("macro_source_verified_badge"));
+        assert_eq!(
+            empty_tooltip,
+            i18n::t("macro_source_verified_tooltip_generic")
+        );
+
+        let unknown = i18n::t("macro_detect_unknown");
+        let (unk_label, unk_tooltip) = verified_header_badge_text(unknown);
+        assert_eq!(unk_label, i18n::t("macro_source_verified_badge"));
+        assert_eq!(
+            unk_tooltip,
+            i18n::t("macro_source_verified_tooltip_generic")
+        );
     }
 }

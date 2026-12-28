@@ -748,7 +748,9 @@ fn build_compact_mux_card(
         .css_classes(["os-mode-icon"])
         .build();
     if icon_src.ends_with(".svg") {
-        icon.set_from_file(Some(icon_src));
+        icon.set_from_gicon(&gtk::gio::FileIcon::new(&gtk::gio::File::for_path(
+            icon_src,
+        )));
     } else {
         icon.set_icon_name(Some(icon_src));
     }

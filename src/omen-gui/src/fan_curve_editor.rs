@@ -96,18 +96,17 @@ pub fn show_fan_curve_editor(
         .transient_for(parent)
         .modal(true)
         .destroy_with_parent(true)
-        .default_width(360)
-        .default_height(420)
-        .css_classes(["os-card"])
+        .default_width(420)
+        .default_height(560)
         .build();
 
     let vbox = gtk::Box::builder()
         .orientation(gtk::Orientation::Vertical)
         .spacing(12)
-        .margin_top(12)
-        .margin_bottom(12)
-        .margin_start(12)
-        .margin_end(12)
+        .margin_top(16)
+        .margin_bottom(16)
+        .margin_start(16)
+        .margin_end(16)
         .build();
 
     vbox.append(
@@ -115,6 +114,9 @@ pub fn show_fan_curve_editor(
             .label(i18n::t("editing_preset").replace("{}", preset_name))
             .css_classes(["os-section-header"])
             .halign(gtk::Align::Start)
+            .xalign(0.0)
+            .wrap(true)
+            .ellipsize(gtk::pango::EllipsizeMode::End)
             .build(),
     );
 
@@ -156,8 +158,8 @@ pub fn show_fan_curve_editor(
     let da = gtk::DrawingArea::builder()
         .width_request(320)
         .height_request(320)
-        .hexpand(false)
-        .vexpand(false)
+        .hexpand(true)
+        .vexpand(true)
         .halign(gtk::Align::Center)
         .build();
 

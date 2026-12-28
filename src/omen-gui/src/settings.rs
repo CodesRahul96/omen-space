@@ -46,6 +46,8 @@ pub(crate) fn build_page(
             .label(i18n::t("title_settings"))
             .css_classes(["page-title"])
             .halign(gtk::Align::Start)
+            .xalign(0.0)
+            .wrap(true)
             .build(),
     );
     hdr_txt.append(
@@ -53,13 +55,15 @@ pub(crate) fn build_page(
             .label(i18n::t("settings_desc"))
             .css_classes(["os-section-desc"])
             .halign(gtk::Align::Start)
+            .xalign(0.0)
+            .wrap(true)
             .build(),
     );
     hdr_row.append(&hdr_txt);
 
     let pill = gtk::Box::builder()
         .orientation(gtk::Orientation::Horizontal)
-        .spacing(2)
+        .spacing(0)
         .css_classes(["curve-pill"])
         .valign(gtk::Align::Center)
         .build();

@@ -380,13 +380,14 @@ fn render_ui(window: &gtk::ApplicationWindow, initial_page: &str) {
     let rgb_hdr = gtk::Box::builder()
         .orientation(gtk::Orientation::Vertical)
         .spacing(4)
-        .margin_bottom(6)
         .build();
     rgb_hdr.append(
         &gtk::Label::builder()
             .label(i18n::t("title_lighting"))
             .css_classes(["page-title"])
             .halign(gtk::Align::Start)
+            .xalign(0.0)
+            .wrap(true)
             .build(),
     );
     rgb_hdr.append(
@@ -394,6 +395,8 @@ fn render_ui(window: &gtk::ApplicationWindow, initial_page: &str) {
             .label(i18n::t("lighting_desc"))
             .css_classes(["os-section-desc"])
             .halign(gtk::Align::Start)
+            .xalign(0.0)
+            .wrap(true)
             .build(),
     );
 
@@ -449,6 +452,7 @@ fn render_ui(window: &gtk::ApplicationWindow, initial_page: &str) {
     let update_ver_label = gtk::Label::builder()
         .halign(gtk::Align::Start)
         .xalign(0.0)
+        .ellipsize(gtk::pango::EllipsizeMode::End)
         .css_classes(["os-sidebar-update-ver", "os-mono"])
         .build();
     let update_text_box = gtk::Box::builder()
@@ -708,6 +712,10 @@ fn render_ui(window: &gtk::ApplicationWindow, initial_page: &str) {
         let label = gtk::Label::builder()
             .label(tab_name)
             .margin_start(11)
+            .halign(gtk::Align::Start)
+            .valign(gtk::Align::Center)
+            .xalign(0.0)
+            .ellipsize(gtk::pango::EllipsizeMode::End)
             .css_classes(["os-nav-label"])
             .build();
         let child_widget: gtk::Widget = if let Some(badge) = badge_text {

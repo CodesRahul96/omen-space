@@ -19,6 +19,8 @@ pub fn build_interactive_lightbar(state_json_opt: &Option<serde_json::Value>) ->
             .css_classes(["chip-title"])
             .hexpand(true)
             .halign(gtk::Align::Start)
+            .xalign(0.0)
+            .wrap(true)
             .build(),
     );
 

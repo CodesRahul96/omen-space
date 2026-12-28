@@ -147,7 +147,8 @@ pub fn build_page() -> adw::PreferencesPage {
             .build();
         let lb_speed_scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, 1.0, 100.0, 1.0);
         lb_speed_scale.set_value(lb_state.borrow().speed as f64);
-        lb_speed_scale.set_size_request(250, -1);
+        lb_speed_scale.set_size_request(160, -1);
+        lb_speed_scale.set_valign(gtk::Align::Center);
         lb_speed_row.add_suffix(&lb_speed_scale);
         lb_group.add(&lb_speed_row);
         let lb_bright_row = adw::ActionRow::builder()
@@ -156,7 +157,8 @@ pub fn build_page() -> adw::PreferencesPage {
             .build();
         let lb_bright_scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, 0.0, 100.0, 1.0);
         lb_bright_scale.set_value(lb_state.borrow().brightness as f64);
-        lb_bright_scale.set_size_request(250, -1);
+        lb_bright_scale.set_size_request(160, -1);
+        lb_bright_scale.set_valign(gtk::Align::Center);
         lb_bright_row.add_suffix(&lb_bright_scale);
         lb_group.add(&lb_bright_row);
         page.add(&lb_group);

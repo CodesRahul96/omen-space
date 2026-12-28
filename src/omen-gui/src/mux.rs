@@ -294,6 +294,8 @@ pub fn build_page() -> gtk::Box {
             .label(i18n::t("restart_required"))
             .css_classes(["chip-title"])
             .halign(gtk::Align::Start)
+            .xalign(0.0)
+            .wrap(true)
             .build(),
     );
     warn_txt.append(
@@ -301,6 +303,8 @@ pub fn build_page() -> gtk::Box {
             .label(i18n::t("restart_desc"))
             .css_classes(["os-section-desc"])
             .halign(gtk::Align::Start)
+            .xalign(0.0)
+            .wrap(true)
             .build(),
     );
     warn_card.append(&warn_txt);
@@ -720,7 +724,7 @@ fn build_compact_mux_card(
     let btn = gtk::ToggleButton::builder()
         .css_classes(["os-mode-card", mode_class])
         .hexpand(true)
-        .valign(gtk::Align::Start)
+        .vexpand(true)
         .build();
     if !subtitle.is_empty() {
         btn.set_tooltip_text(Some(subtitle));
@@ -751,6 +755,8 @@ fn build_compact_mux_card(
             .label(title)
             .css_classes(["os-mode-title"])
             .halign(gtk::Align::Center)
+            .justify(gtk::Justification::Center)
+            .wrap(true)
             .build(),
     );
     overlay.set_child(Some(&center_box));
@@ -784,7 +790,7 @@ fn build_compact_mux_card(
     let wrap = gtk::Box::builder()
         .orientation(gtk::Orientation::Vertical)
         .hexpand(true)
-        .valign(gtk::Align::Start)
+        .vexpand(true)
         .build();
     wrap.append(&btn);
     (btn, wrap)

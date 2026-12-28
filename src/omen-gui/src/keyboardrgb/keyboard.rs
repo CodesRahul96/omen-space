@@ -1404,6 +1404,8 @@ pub fn build_interactive_keyboard(
     let instructions = gtk::Label::builder()
         .label(crate::i18n::t("rgb_paint_hint"))
         .css_classes(["dim-label"])
+        .wrap(true)
+        .justify(gtk::Justification::Center)
         .build();
     bottom_box.append(&instructions);
 
@@ -1630,7 +1632,6 @@ pub fn build_interactive_keyboard(
     let reset_rgb_btn = gtk::Button::builder()
         .label(crate::i18n::t("kb_reset_default"))
         .valign(gtk::Align::Center)
-        .margin_start(6)
         .build();
     let zc_reset = zone_colors.clone();
     let pk_reset = per_key_colors.clone();
@@ -1846,8 +1847,6 @@ pub fn build_interactive_keyboard(
         });
     }
 
-    controls_row.append(&gtk::Separator::new(gtk::Orientation::Vertical));
-
     let label_sg = gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal);
 
     let speed_box = gtk::Box::builder()
@@ -1862,7 +1861,8 @@ pub fn build_interactive_keyboard(
     speed_box.append(&speed_label);
     let speed_scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, 0.0, 100.0, 1.0);
     speed_scale.set_value(*speed_rc.borrow());
-    speed_scale.set_size_request(150, -1);
+    speed_scale.set_size_request(180, -1);
+    speed_scale.set_hexpand(true);
     speed_scale.set_valign(gtk::Align::Center);
 
     let ae_hook = apply_anim_rc.clone();
@@ -1910,7 +1910,8 @@ pub fn build_interactive_keyboard(
         }
     }
     bright_scale.set_value(bval);
-    bright_scale.set_size_request(150, -1);
+    bright_scale.set_size_request(180, -1);
+    bright_scale.set_hexpand(true);
     bright_scale.set_valign(gtk::Align::Center);
     let brightness_globals = globals.clone();
     bright_scale.connect_value_changed(move |sc| {
@@ -1953,6 +1954,8 @@ pub fn build_interactive_keyboard(
         hw_box.append(&hw_label);
         let hw_switch = gtk::Switch::builder()
             .valign(gtk::Align::Center)
+            .halign(gtk::Align::End)
+            .hexpand(true)
             .active(hw_on.get())
             .build();
         hw_switch.set_tooltip_text(Some(crate::i18n::t("kb_hw_effects_tooltip")));
@@ -1968,17 +1971,18 @@ pub fn build_interactive_keyboard(
     }
 
     let sliders_container = gtk::Box::builder()
-        .orientation(gtk::Orientation::Vertical)
-        .spacing(6)
+        .orientation(gtk::Orientation::Horizontal)
+        .spacing(20)
+        .halign(gtk::Align::Center)
         .build();
     sliders_container.append(&speed_box);
     sliders_container.append(&bright_box);
     if supports_hw_effects {
         sliders_container.append(&hw_box);
     }
-    controls_row.append(&sliders_container);
 
     bottom_box.append(&controls_row);
+    bottom_box.append(&sliders_container);
 
     /// Replace a preset dropdown's model from disk.
     ///
@@ -2018,8 +2022,6 @@ pub fn build_interactive_keyboard(
             .spacing(6)
             .valign(gtk::Align::Center)
             .build();
-
-        preset_box.append(&gtk::Separator::new(gtk::Orientation::Vertical));
 
         // A plain button, not a dropdown entry. Making "Save as preset..." an
         // item meant every ordinary selection had to rebuild the model from

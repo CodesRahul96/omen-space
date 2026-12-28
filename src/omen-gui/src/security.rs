@@ -92,6 +92,7 @@ fn small_label(text: &str, classes: &[&str]) -> gtk::Label {
         .halign(gtk::Align::Start)
         .xalign(0.0)
         .wrap(true)
+        .wrap_mode(gtk::pango::WrapMode::WordChar)
         .selectable(true)
         .css_classes(classes.to_vec())
         .build()
@@ -138,6 +139,8 @@ fn build_row(c: &SecurityCheck) -> gtk::Widget {
         .label(value)
         .css_classes([badge_class(c.level)])
         .valign(gtk::Align::Center)
+        .ellipsize(gtk::pango::EllipsizeMode::End)
+        .max_width_chars(24)
         .tooltip_text(level_text(c.level))
         .build();
 

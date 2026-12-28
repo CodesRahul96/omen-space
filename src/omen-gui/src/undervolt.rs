@@ -808,6 +808,8 @@ pub fn build_tuning_page() -> gtk::Box {
         .label(i18n::t("uv_lock_title"))
         .css_classes(["chip-title"])
         .halign(gtk::Align::Start)
+        .xalign(0.0)
+        .wrap(true)
         .build();
     warn_text_box.append(&warn_title);
 
@@ -815,6 +817,7 @@ pub fn build_tuning_page() -> gtk::Box {
         .label(i18n::t("uv_lock_desc"))
         .css_classes(["os-section-desc"])
         .halign(gtk::Align::Start)
+        .xalign(0.0)
         .wrap(true)
         .build();
     warn_text_box.append(&warn_desc);

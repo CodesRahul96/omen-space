@@ -104,10 +104,9 @@ pub fn build_group() -> adw::PreferencesGroup {
         .css_classes(["error"])
         .tooltip_text(i18n::t("priv_camera_in_use_tip"))
         .valign(gtk::Align::Center)
-        .margin_end(6)
         .visible(false)
         .build();
-    camera.add_suffix(&in_use);
+    camera.add_prefix(&in_use);
     group.add(&mode);
     group.add(&camera);
     group.add(&mic);

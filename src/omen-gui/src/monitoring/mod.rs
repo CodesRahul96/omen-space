@@ -300,6 +300,8 @@ fn build_dock_meter_row(
         .label(title)
         .css_classes(["os-dock-key"])
         .halign(gtk::Align::Start)
+        .valign(gtk::Align::Center)
+        .ellipsize(gtk::pango::EllipsizeMode::End)
         .build();
     if let Some(tip) = tooltip {
         title_lbl.set_tooltip_text(Some(tip));
@@ -1277,7 +1279,8 @@ pub fn build_monitor_page() -> gtk::Box {
         .orientation(gtk::Orientation::Vertical)
         .spacing(8)
         .css_classes(["os-panel"])
-        .width_request(330)
+        .width_request(260)
+        .hexpand(true)
         .visible(has_battery)
         .build();
 

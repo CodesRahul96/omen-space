@@ -363,7 +363,7 @@ pub fn build_page() -> gtk::Box {
     let fan_box = gtk::FlowBox::builder()
         .selection_mode(gtk::SelectionMode::None)
         .homogeneous(true)
-        .min_children_per_line(4)
+        .min_children_per_line(1)
         .max_children_per_line(4)
         .row_spacing(10)
         .column_spacing(10)
@@ -1140,7 +1140,7 @@ fn build_mode_card(
     let btn = gtk::ToggleButton::builder()
         .css_classes(["os-mode-card", mode_class])
         .hexpand(true)
-        .valign(gtk::Align::Start)
+        .vexpand(true)
         .build();
 
     let tooltip = match (subtitle.is_empty(), trait_text.is_empty()) {
@@ -1174,6 +1174,8 @@ fn build_mode_card(
             .label(title)
             .css_classes(["os-mode-title"])
             .halign(gtk::Align::Center)
+            .justify(gtk::Justification::Center)
+            .wrap(true)
             .build(),
     );
     overlay.set_child(Some(&center_box));
@@ -1207,7 +1209,7 @@ fn build_mode_card(
     let wrap = gtk::Box::builder()
         .orientation(gtk::Orientation::Vertical)
         .hexpand(true)
-        .valign(gtk::Align::Start)
+        .vexpand(true)
         .build();
     wrap.append(&btn);
     (btn, wrap)

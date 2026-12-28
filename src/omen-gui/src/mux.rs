@@ -220,6 +220,8 @@ pub fn build_page() -> gtk::Box {
         .orientation(gtk::Orientation::Horizontal)
         .spacing(12)
         .homogeneous(true)
+        .vexpand(false)
+        .valign(gtk::Align::Start)
         .sensitive(false)
         .build();
 
@@ -724,7 +726,8 @@ fn build_compact_mux_card(
     let btn = gtk::ToggleButton::builder()
         .css_classes(["os-mode-card", mode_class])
         .hexpand(true)
-        .vexpand(true)
+        .vexpand(false)
+        .valign(gtk::Align::Start)
         .build();
     if !subtitle.is_empty() {
         btn.set_tooltip_text(Some(subtitle));
@@ -790,7 +793,8 @@ fn build_compact_mux_card(
     let wrap = gtk::Box::builder()
         .orientation(gtk::Orientation::Vertical)
         .hexpand(true)
-        .vexpand(true)
+        .vexpand(false)
+        .valign(gtk::Align::Start)
         .build();
     wrap.append(&btn);
     (btn, wrap)

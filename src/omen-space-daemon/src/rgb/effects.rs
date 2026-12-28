@@ -68,6 +68,23 @@ pub fn compute_anim_color(
             let b = (((hue + 4.0 * PI / 3.0).sin() * 127.0) + 128.0) as u8;
             (r, g, b)
         }
+        "cycle_2color" => {
+            let factor = (step.sin() * 0.5) + 0.5;
+            let (tr, tg, tb) = if (r1, g1, b1) == (r2, g2, b2) {
+                (
+                    (r1 as f64 * 0.08) as u8,
+                    (g1 as f64 * 0.08) as u8,
+                    (b1 as f64 * 0.08) as u8,
+                )
+            } else {
+                (r2, g2, b2)
+            };
+            (
+                (r1 as f64 * factor + tr as f64 * (1.0 - factor)) as u8,
+                (g1 as f64 * factor + tg as f64 * (1.0 - factor)) as u8,
+                (b1 as f64 * factor + tb as f64 * (1.0 - factor)) as u8,
+            )
+        }
         "rainbow" | "wave_rainbow" => {
             let hue = step + (eff_idx as f64 * (2.0 * PI / count));
             let r = ((hue.sin() * 127.0) + 128.0) as u8;
@@ -81,6 +98,15 @@ pub fn compute_anim_color(
                 (r1 as f64 * factor) as u8,
                 (g1 as f64 * factor) as u8,
                 (b1 as f64 * factor) as u8,
+            )
+        }
+        "breathing_rainbow" => {
+            let factor = ((step * 1.8).sin() * 0.5) + 0.5;
+            let hue = step * 0.45;
+            (
+                (((hue.sin() * 127.0) + 128.0) * factor) as u8,
+                ((((hue + 2.0 * PI / 3.0).sin() * 127.0) + 128.0) * factor) as u8,
+                ((((hue + 4.0 * PI / 3.0).sin() * 127.0) + 128.0) * factor) as u8,
             )
         }
         "blinking" => {

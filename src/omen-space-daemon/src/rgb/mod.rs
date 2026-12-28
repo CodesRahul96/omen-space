@@ -22,8 +22,10 @@ const VALID_MODES: &[&str] = &[
     "static",
     "per_key_custom",
     "breathing",
+    "breathing_rainbow",
     "wave",
     "cycle",
+    "cycle_2color",
     "rainbow",
     "pulse",
     "chase",
@@ -618,6 +620,7 @@ impl RgbService {
             mode: CompactStr24,
             primary_rgb: (u8, u8, u8),
             secondary_rgb: (u8, u8, u8),
+            zone_rgbs: [(u8, u8, u8); 4],
             mcu_rec: Option<[u8; HidPerKeyBackend::MCU_RECORD_LEN]>,
             lb_power: bool,
             lb_brightness: u32,
@@ -800,6 +803,36 @@ impl RgbService {
                             .map(|s| s.as_str())
                             .unwrap_or("0000FF"),
                     ),
+                    zone_rgbs: [
+                        parse_hex_color(
+                            g.config
+                                .colors
+                                .first()
+                                .map(|s| s.as_str())
+                                .unwrap_or("FF0000"),
+                        ),
+                        parse_hex_color(
+                            g.config
+                                .colors
+                                .get(1)
+                                .map(|s| s.as_str())
+                                .unwrap_or("0000FF"),
+                        ),
+                        parse_hex_color(
+                            g.config
+                                .colors
+                                .get(2)
+                                .map(|s| s.as_str())
+                                .unwrap_or("00FF00"),
+                        ),
+                        parse_hex_color(
+                            g.config
+                                .colors
+                                .get(3)
+                                .map(|s| s.as_str())
+                                .unwrap_or("FFFF00"),
+                        ),
+                    ],
                     mcu_rec,
                     lb_power: g.config.lightbar_power,
                     lb_brightness: g.config.lightbar_brightness,
@@ -993,23 +1026,50 @@ impl RgbService {
                 if has_old_sysfs && !is_lamparray && !is_primax_mcu {
                     let zone_count = (snap.hw_zone_count as usize).clamp(1, 8);
                     let mut sysfs_arr = [(0u8, 0u8, 0u8); 8];
+                    let has_multi_zone_palette =
+                        zone_count > 1 && snap.zone_rgbs.windows(2).any(|w| w[0] != w[1]);
                     for (i, slot) in sysfs_arr.iter_mut().enumerate().take(zone_count) {
                         let eff_idx = if snap.direction_ltr {
                             i
                         } else {
                             zone_count - 1 - i
                         };
+                        let (r1, g1, b1, r2, g2, b2) = if mode_str == "cycle_2color" {
+                            (
+                                snap.primary_rgb.0,
+                                snap.primary_rgb.1,
+                                snap.primary_rgb.2,
+                                snap.secondary_rgb.0,
+                                snap.secondary_rgb.1,
+                                snap.secondary_rgb.2,
+                            )
+                        } else if has_multi_zone_palette
+                            && matches!(mode_str, "wave" | "breathing" | "pulse" | "blinking")
+                        {
+                            let c1 = snap.zone_rgbs[i % 4];
+                            let c2 = snap.zone_rgbs[(i + 1) % 4];
+                            (c1.0, c1.1, c1.2, c2.0, c2.1, c2.2)
+                        } else {
+                            (
+                                snap.primary_rgb.0,
+                                snap.primary_rgb.1,
+                                snap.primary_rgb.2,
+                                snap.secondary_rgb.0,
+                                snap.secondary_rgb.1,
+                                snap.secondary_rgb.2,
+                            )
+                        };
                         let (r, g_c, b) = compute_anim_color(
                             mode_str,
                             anim_step,
                             eff_idx,
                             zone_count,
-                            snap.primary_rgb.0,
-                            snap.primary_rgb.1,
-                            snap.primary_rgb.2,
-                            snap.secondary_rgb.0,
-                            snap.secondary_rgb.1,
-                            snap.secondary_rgb.2,
+                            r1,
+                            g1,
+                            b1,
+                            r2,
+                            g2,
+                            b2,
                         );
                         *slot = (
                             (r as f64 * scaler) as u8,

@@ -217,8 +217,9 @@ pub fn build_interactive_keyboard(
                 crate::i18n::t("effect_static"),
                 crate::i18n::t("effect_breathing"),
                 crate::i18n::t("effect_cycle"),
+                crate::i18n::t("effect_cycle_2color"),
             ],
-            vec!["static", "breathing", "cycle"],
+            vec!["static", "breathing", "cycle", "cycle_2color"],
         ),
         KeyboardMode::Omen4Zone => (
             vec![
@@ -226,6 +227,7 @@ pub fn build_interactive_keyboard(
                 crate::i18n::t("effect_breathing"),
                 crate::i18n::t("effect_blinking"),
                 crate::i18n::t("effect_cycle"),
+                crate::i18n::t("effect_cycle_2color"),
                 crate::i18n::t("effect_wave_custom"),
                 crate::i18n::t("effect_wave_rainbow"),
             ],
@@ -234,6 +236,7 @@ pub fn build_interactive_keyboard(
                 "breathing",
                 "blinking",
                 "cycle",
+                "cycle_2color",
                 "wave",
                 "wave_rainbow",
             ],
@@ -245,6 +248,7 @@ pub fn build_interactive_keyboard(
                 crate::i18n::t("effect_breathing"),
                 crate::i18n::t("effect_blinking"),
                 crate::i18n::t("effect_cycle"),
+                crate::i18n::t("effect_cycle_2color"),
                 crate::i18n::t("effect_wave_custom"),
                 crate::i18n::t("effect_wave_rainbow"),
                 crate::i18n::t("effect_starlight"),
@@ -259,6 +263,7 @@ pub fn build_interactive_keyboard(
                 "breathing",
                 "blinking",
                 "cycle",
+                "cycle_2color",
                 "wave",
                 "wave_rainbow",
                 "starlight",
@@ -273,10 +278,18 @@ pub fn build_interactive_keyboard(
                 crate::i18n::t("effect_static"),
                 crate::i18n::t("effect_breathing"),
                 crate::i18n::t("effect_cycle"),
+                crate::i18n::t("effect_cycle_2color"),
                 crate::i18n::t("effect_blinking"),
                 crate::i18n::t("effect_wave"),
             ],
-            vec!["static", "breathing", "cycle", "blinking", "wave"],
+            vec![
+                "static",
+                "breathing",
+                "cycle",
+                "cycle_2color",
+                "blinking",
+                "wave",
+            ],
         ),
     };
 
@@ -789,12 +802,27 @@ pub fn build_interactive_keyboard(
                     g *= factor;
                     b *= factor;
                 }
+                "breathing_rainbow" => {
+                    let factor = ((anim_phase * 0.05).sin() * 0.5 + 0.5) * 0.97 + 0.03;
+                    let h = (anim_phase * 0.9).rem_euclid(360.0);
+                    let (nr, ng, nb) = hsl_to_rgb(h, 1.0, 0.5);
+                    r = nr * factor;
+                    g = ng * factor;
+                    b = nb * factor;
+                }
                 "cycle" => {
                     let h = (anim_phase * 2.0).rem_euclid(360.0);
                     let (nr, ng, nb) = hsl_to_rgb(h, 1.0, 0.5);
                     r = nr;
                     g = ng;
                     b = nb;
+                }
+                "cycle_2color" => {
+                    let factor = (anim_phase * 0.05).sin() * 0.5 + 0.5;
+                    let (sr, sg, sb) = sec_wave_rgb.unwrap_or((0.55, 0.1, 0.9));
+                    r = r * factor + sr * (1.0 - factor);
+                    g = g * factor + sg * (1.0 - factor);
+                    b = b * factor + sb * (1.0 - factor);
                 }
                 "wave" => {
                     let wave_phase = (anim_phase * 0.08) + (k.x / 120.0);
@@ -1002,6 +1030,8 @@ pub fn build_interactive_keyboard(
     let pk_dd = per_key_colors.clone();
     let keys_dd = keys_rc.clone();
     let p_color_dd = paint_color.clone();
+    let color_controls_sync_rc: Rc<RefCell<Option<Rc<dyn Fn(&str)>>>> = Rc::new(RefCell::new(None));
+    let ccs_dd = color_controls_sync_rc.clone();
     effects_dropdown.connect_selected_notify(move |dd| {
         let i = dd.selected() as usize;
         if i < msl_local.len() {
@@ -1061,12 +1091,15 @@ pub fn build_interactive_keyboard(
                 crate::daemon_client::set_mode_sync(m, speed as i32);
             }
             if let Some(anim_func) = &*aa_local.borrow() {
-                let anim_m = if m.starts_with("wave_") {
+                let anim_m = if m == "wave_ltr" || m == "wave_rtl" {
                     "wave"
                 } else {
                     m.as_str()
                 };
                 anim_func(anim_m, speed);
+            }
+            if let Some(sync_fn) = &*ccs_dd.borrow() {
+                sync_fn(m);
             }
         }
     });
@@ -1483,6 +1516,117 @@ pub fn build_interactive_keyboard(
     });
     color_container.append(&global_color_btn);
 
+    // Random/Rainbow vs Custom 4-Zone Colors toggle for animated modes (Wave, Breathing)
+    let color_source_box = gtk::Box::builder()
+        .orientation(gtk::Orientation::Horizontal)
+        .spacing(0)
+        .valign(gtk::Align::Center)
+        .css_classes(["linked"])
+        .visible(false)
+        .build();
+    let btn_src_custom = gtk::ToggleButton::builder()
+        .label(crate::i18n::t("kb_color_mode_custom"))
+        .active(true)
+        .build();
+    let btn_src_random = gtk::ToggleButton::builder()
+        .label(crate::i18n::t("kb_color_mode_random"))
+        .group(&btn_src_custom)
+        .build();
+    color_source_box.append(&btn_src_custom);
+    color_source_box.append(&btn_src_random);
+
+    // 2-Color / 4-Zone inline color buttons
+    let zone_pickers_box = gtk::Box::builder()
+        .orientation(gtk::Orientation::Horizontal)
+        .spacing(6)
+        .valign(gtk::Align::Center)
+        .visible(false)
+        .build();
+    zone_pickers_box.append(
+        &gtk::Label::builder()
+            .label(crate::i18n::t("kb_color_label"))
+            .css_classes(["dim-label"])
+            .build(),
+    );
+    let mut zone_picker_btns: Vec<(gtk::Button, gtk::CssProvider)> = Vec::with_capacity(4);
+    for zi in 0..4usize {
+        let initial_z_hex = zone_colors
+            .borrow()
+            .get(zi)
+            .cloned()
+            .unwrap_or_else(|| "#0099ED".to_string());
+        let zbtn = gtk::Button::builder()
+            .width_request(28)
+            .height_request(28)
+            .tooltip_text(format!("Zone {}", zi + 1))
+            .build();
+        zbtn.add_css_class("circular");
+        let wname = format!("zone_picker_btn_{}", zi);
+        zbtn.set_widget_name(&wname);
+        let zprov = gtk::CssProvider::new();
+        zprov.load_from_string(&format!(
+            "#{} {{ background: {}; background-image: none; border: 1px solid rgba(255,255,255,0.4); }}",
+            wname, initial_z_hex
+        ));
+        #[allow(deprecated)]
+        zbtn.style_context()
+            .add_provider(&zprov, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION);
+
+        let zc_z = zone_colors.clone();
+        let kc_z = key_colors.clone();
+        let pr_z = parsed_rgb.clone();
+        let keys_z = keys_rc.clone();
+        let da_z = drawing_area.clone();
+        let dirty_z = colors_dirty.clone();
+        let zprov_c = zprov.clone();
+        let wname_c = wname.clone();
+        zbtn.connect_clicked(move |btn| {
+            let zc_l = zc_z.clone();
+            let kc_l = kc_z.clone();
+            let pr_l = pr_z.clone();
+            let keys_l = keys_z.clone();
+            let da_l = da_z.clone();
+            let dirty_l = dirty_z.clone();
+            let zprov_l = zprov_c.clone();
+            let wname_l = wname_c.clone();
+            show_color_picker_popover(
+                btn,
+                Rc::new(move |hex| {
+                    zprov_l.load_from_string(&format!(
+                        "#{} {{ background: {}; background-image: none; border: 1px solid rgba(255,255,255,0.4); }}",
+                        wname_l, hex
+                    ));
+                    {
+                        let mut zc_mut = zc_l.borrow_mut();
+                        if zi < zc_mut.len() {
+                            zc_mut[zi] = hex.clone();
+                        }
+                    }
+                    {
+                        let zc_read = zc_l.borrow();
+                        let mut kc_mut = kc_l.borrow_mut();
+                        for k in keys_l.iter() {
+                            if detected_mode == KeyboardMode::Omen4Zone {
+                                let kz = (get_zone_for_key(&k.name) - 1).clamp(0, 3) as usize;
+                                if kz == zi {
+                                    kc_mut.insert(k.name.clone(), hex.clone());
+                                }
+                            } else if zi == 0 {
+                                kc_mut.insert(k.name.clone(), zc_read[0].clone());
+                            }
+                        }
+                        sync_parsed_rgb(&keys_l, &kc_mut, &pr_l);
+                    }
+                    crate::daemon_client::set_color_sync(zi as i32, hex);
+                    dirty_l.set(true);
+                    da_l.queue_draw();
+                }),
+            );
+        });
+        zone_pickers_box.append(&zbtn);
+        zone_picker_btns.push((zbtn, zprov));
+    }
+
     let reset_rgb_btn = gtk::Button::builder()
         .label(crate::i18n::t("kb_reset_default"))
         .valign(gtk::Align::Center)
@@ -1547,9 +1691,160 @@ pub fn build_interactive_keyboard(
         da_reset.queue_draw();
         dirty_reset.set(true);
     });
-    color_container.append(&reset_rgb_btn);
 
+    controls_row.append(&color_source_box);
     controls_row.append(&color_container);
+    controls_row.append(&zone_pickers_box);
+    controls_row.append(&reset_rgb_btn);
+
+    let sync_src_guard = Rc::new(std::cell::Cell::new(false));
+    let sync_controls_fn: Rc<dyn Fn(&str)> = {
+        let cc = color_container.clone();
+        let csb = color_source_box.clone();
+        let zpb = zone_pickers_box.clone();
+        let b_cust = btn_src_custom.clone();
+        let b_rand = btn_src_random.clone();
+        let z_btns: Vec<gtk::Button> = zone_picker_btns.iter().map(|(b, _)| b.clone()).collect();
+        let guard = sync_src_guard.clone();
+        Rc::new(move |mode: &str| {
+            let is_multi_zone = matches!(
+                detected_mode,
+                KeyboardMode::Omen4Zone | KeyboardMode::PerKey
+            );
+            guard.set(true);
+            match mode {
+                "cycle" => {
+                    cc.set_visible(false);
+                    csb.set_visible(false);
+                    zpb.set_visible(false);
+                }
+                "cycle_2color" => {
+                    cc.set_visible(false);
+                    csb.set_visible(false);
+                    zpb.set_visible(true);
+                    for (idx, b) in z_btns.iter().enumerate() {
+                        b.set_visible(idx < 2);
+                    }
+                }
+                "wave_rainbow" | "breathing_rainbow" => {
+                    cc.set_visible(false);
+                    csb.set_visible(true);
+                    zpb.set_visible(false);
+                    b_rand.set_active(true);
+                }
+                "wave" | "breathing" => {
+                    csb.set_visible(true);
+                    b_cust.set_active(true);
+                    if is_multi_zone {
+                        cc.set_visible(false);
+                        zpb.set_visible(true);
+                        for b in z_btns.iter() {
+                            b.set_visible(true);
+                        }
+                    } else {
+                        cc.set_visible(true);
+                        zpb.set_visible(false);
+                    }
+                }
+                "blinking" | "marquee" | "starlight" | "reactive" | "ripple" | "raindrop" => {
+                    csb.set_visible(false);
+                    if is_multi_zone {
+                        cc.set_visible(false);
+                        zpb.set_visible(true);
+                        for b in z_btns.iter() {
+                            b.set_visible(true);
+                        }
+                    } else {
+                        cc.set_visible(true);
+                        zpb.set_visible(false);
+                    }
+                }
+                _ => {
+                    csb.set_visible(false);
+                    zpb.set_visible(false);
+                    cc.set_visible(true);
+                }
+            }
+            guard.set(false);
+        })
+    };
+    *color_controls_sync_rc.borrow_mut() = Some(sync_controls_fn.clone());
+    if let Some(init_m) = msl_c.get(*active_mode_idx.borrow()) {
+        sync_controls_fn(init_m);
+    }
+
+    {
+        let guard = sync_src_guard.clone();
+        let msl_t = msl_c.clone();
+        let am_t = active_mode_idx.clone();
+        let dd_t = effects_dropdown.clone();
+        let speed_t = speed_rc.clone();
+        let aa_t = apply_anim_rc.clone();
+        let sc_t = sync_controls_fn.clone();
+        btn_src_random.connect_toggled(move |btn| {
+            if guard.get() || !btn.is_active() {
+                return;
+            }
+            let cur_m = msl_t
+                .get(*am_t.borrow())
+                .map(|s| s.as_str())
+                .unwrap_or("wave");
+            let speed = *speed_t.borrow();
+            if cur_m == "wave" {
+                if let Some(idx) = msl_t.iter().position(|s| *s == "wave_rainbow") {
+                    dd_t.set_selected(idx as u32);
+                    return;
+                }
+                crate::daemon_client::set_mode_sync("wave_rainbow", speed as i32);
+                if let Some(anim_func) = &*aa_t.borrow() {
+                    anim_func("wave_rainbow", speed);
+                }
+                sc_t("wave_rainbow");
+            } else if cur_m == "breathing" {
+                crate::daemon_client::set_mode_sync("breathing_rainbow", speed as i32);
+                if let Some(anim_func) = &*aa_t.borrow() {
+                    anim_func("breathing_rainbow", speed);
+                }
+                sc_t("breathing_rainbow");
+            }
+        });
+    }
+    {
+        let guard = sync_src_guard.clone();
+        let msl_t = msl_c.clone();
+        let am_t = active_mode_idx.clone();
+        let dd_t = effects_dropdown.clone();
+        let speed_t = speed_rc.clone();
+        let aa_t = apply_anim_rc.clone();
+        let sc_t = sync_controls_fn.clone();
+        btn_src_custom.connect_toggled(move |btn| {
+            if guard.get() || !btn.is_active() {
+                return;
+            }
+            let cur_m = msl_t
+                .get(*am_t.borrow())
+                .map(|s| s.as_str())
+                .unwrap_or("wave");
+            let speed = *speed_t.borrow();
+            if cur_m == "wave_rainbow" {
+                if let Some(idx) = msl_t.iter().position(|s| *s == "wave") {
+                    dd_t.set_selected(idx as u32);
+                    return;
+                }
+                crate::daemon_client::set_mode_sync("wave", speed as i32);
+                if let Some(anim_func) = &*aa_t.borrow() {
+                    anim_func("wave", speed);
+                }
+                sc_t("wave");
+            } else if cur_m == "breathing" || cur_m == "breathing_rainbow" {
+                crate::daemon_client::set_mode_sync("breathing", speed as i32);
+                if let Some(anim_func) = &*aa_t.borrow() {
+                    anim_func("breathing", speed);
+                }
+                sc_t("breathing");
+            }
+        });
+    }
 
     controls_row.append(&gtk::Separator::new(gtk::Orientation::Vertical));
 

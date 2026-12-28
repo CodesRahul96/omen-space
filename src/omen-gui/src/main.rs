@@ -678,11 +678,17 @@ fn render_ui(window: &gtk::ApplicationWindow, initial_page: &str) {
             sidebar_list.append(&row);
         };
 
+    struct NavBadge<'a> {
+        icon_name: &'a str,
+        label: &'a str,
+        tooltip: &'a str,
+    }
+
     let append_nav_row = |target_list: &gtk::ListBox,
                           icon_name: &str,
                           tab_name: &str,
                           page_name: &str,
-                          badge_text: Option<&str>,
+                          badge: Option<NavBadge<'_>>,
                           labels: &mut Vec<glib::WeakRef<gtk::Revealer>>,
                           row_boxes: &mut Vec<glib::WeakRef<gtk::Box>>|
      -> gtk::ListBoxRow {
@@ -718,20 +724,28 @@ fn render_ui(window: &gtk::ApplicationWindow, initial_page: &str) {
             .ellipsize(gtk::pango::EllipsizeMode::End)
             .css_classes(["os-nav-label"])
             .build();
-        let child_widget: gtk::Widget = if let Some(badge) = badge_text {
+        let child_widget: gtk::Widget = if let Some(badge) = badge {
             let lbl_box = gtk::Box::builder()
                 .orientation(gtk::Orientation::Horizontal)
                 .spacing(6)
                 .build();
             lbl_box.append(&label);
-            lbl_box.append(
-                &gtk::Label::builder()
-                    .label(badge)
-                    .css_classes(["badge-warn"])
-                    .valign(gtk::Align::Center)
-                    .margin_end(4)
+            let badge_box = gtk::Box::builder()
+                .orientation(gtk::Orientation::Horizontal)
+                .spacing(4)
+                .css_classes(["badge-warn"])
+                .valign(gtk::Align::Center)
+                .margin_end(4)
+                .tooltip_text(badge.tooltip)
+                .build();
+            badge_box.append(
+                &gtk::Image::builder()
+                    .icon_name(badge.icon_name)
+                    .pixel_size(12)
                     .build(),
             );
+            badge_box.append(&gtk::Label::builder().label(badge.label).build());
+            lbl_box.append(&badge_box);
             lbl_box.upcast()
         } else {
             label.upcast()
@@ -754,7 +768,7 @@ fn render_ui(window: &gtk::ApplicationWindow, initial_page: &str) {
     // Categorized navigation groups. Keep Macro Keys visible by default so
     // unlisted boards can reach the experimental hardware detection panel.
     append_section_header(i18n::t("nav_section_control"), false, &mut section_widgets);
-    let control_tabs: [(&str, &str, &str, Option<&str>); 5] = [
+    let control_tabs: [(&str, &str, &str, Option<NavBadge<'_>>); 5] = [
         (
             "os-performance-symbolic",
             i18n::t("nav_performance"),
@@ -772,24 +786,28 @@ fn render_ui(window: &gtk::ApplicationWindow, initial_page: &str) {
             "os-keyboard-symbolic",
             i18n::t("nav_macro_keys"),
             "macro_keys",
-            Some(i18n::t("macro_experimental_badge")),
+            Some(NavBadge {
+                icon_name: "os-flask-symbolic",
+                label: "BETA",
+                tooltip: i18n::t("macro_experimental_badge"),
+            }),
         ),
         ("os-gpu-symbolic", i18n::t("nav_mux"), "mux", None),
     ];
-    for (icon_name, tab_name, page_name, badge_text) in control_tabs {
+    for (icon_name, tab_name, page_name, badge) in control_tabs {
         append_nav_row(
             &sidebar_list,
             icon_name,
             tab_name,
             page_name,
-            badge_text,
+            badge,
             &mut sidebar_labels,
             &mut nav_row_boxes,
         );
     }
 
     append_section_header(i18n::t("nav_section_monitor"), true, &mut section_widgets);
-    let monitor_tabs: [(&str, &str, &str, Option<&str>); 2] = [
+    let monitor_tabs: [(&str, &str, &str, Option<NavBadge<'_>>); 2] = [
         (
             "os-monitor-symbolic",
             i18n::t("nav_monitoring"),
@@ -803,20 +821,20 @@ fn render_ui(window: &gtk::ApplicationWindow, initial_page: &str) {
             None,
         ),
     ];
-    for (icon_name, tab_name, page_name, badge_text) in monitor_tabs {
+    for (icon_name, tab_name, page_name, badge) in monitor_tabs {
         append_nav_row(
             &sidebar_list,
             icon_name,
             tab_name,
             page_name,
-            badge_text,
+            badge,
             &mut sidebar_labels,
             &mut nav_row_boxes,
         );
     }
 
     append_section_header(i18n::t("nav_section_system"), true, &mut section_widgets);
-    let system_tabs: [(&str, &str, &str, Option<&str>); 2] = [
+    let system_tabs: [(&str, &str, &str, Option<NavBadge<'_>>); 2] = [
         (
             "os-profiles-symbolic",
             i18n::t("nav_app_profiles"),
@@ -830,13 +848,13 @@ fn render_ui(window: &gtk::ApplicationWindow, initial_page: &str) {
             None,
         ),
     ];
-    for (icon_name, tab_name, page_name, badge_text) in system_tabs {
+    for (icon_name, tab_name, page_name, badge) in system_tabs {
         append_nav_row(
             &sidebar_list,
             icon_name,
             tab_name,
             page_name,
-            badge_text,
+            badge,
             &mut sidebar_labels,
             &mut nav_row_boxes,
         );

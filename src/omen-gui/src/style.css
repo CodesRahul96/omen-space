@@ -860,6 +860,16 @@ progressbar > trough {
     font-weight: 600;
 }
 
+.macro-exp-badge {
+    background-color: rgba(245, 158, 11, 0.22);
+    border: 1.5px solid rgba(245, 158, 11, 0.55);
+    padding: 4px 11px;
+    font-family: "JetBrains Mono", "Fira Code", monospace;
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+}
+
 .badge-err {
     background-color: rgba(224, 51, 85, 0.14);
     border: 1px solid rgba(224, 51, 85, 0.28);

@@ -167,6 +167,49 @@ pub fn slew_rate_limit_pct(prev: Option<u32>, target: u32, bypass: bool) -> u32 
     }
 }
 
+/// Duty cycle each fan was last given, used as the start of the next ramp.
+///
+/// Every mode has to update it, or a ramp starts from a speed the fans left long ago.
+/// `None` means the firmware chose the speed, so the next target applies at once.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct AppliedDuty {
+    cpu: Option<u32>,
+    gpu: Option<u32>,
+}
+
+impl AppliedDuty {
+    /// Record a duty cycle written to both fans without a ramp.
+    pub fn set(&mut self, pct: u32) {
+        *self = Self {
+            cpu: Some(pct),
+            gpu: Some(pct),
+        };
+    }
+
+    /// Forget the last duty cycle because the firmware controls the fans.
+    pub fn release(&mut self) {
+        *self = Self::default();
+    }
+
+    /// Next step towards a target shared by both fans, starting from the faster one.
+    pub fn ramp_both(&mut self, target: u32, bypass: bool) -> u32 {
+        let pct = slew_rate_limit_pct(self.cpu.max(self.gpu), target, bypass);
+        self.set(pct);
+        pct
+    }
+
+    /// Next step towards separate `(target, bypass)` pairs for the CPU and GPU fans.
+    pub fn ramp_each(&mut self, cpu: (u32, bool), gpu: (u32, bool)) -> (u32, u32) {
+        let cpu_pct = slew_rate_limit_pct(self.cpu, cpu.0, cpu.1);
+        let gpu_pct = slew_rate_limit_pct(self.gpu, gpu.0, gpu.1);
+        *self = Self {
+            cpu: Some(cpu_pct),
+            gpu: Some(gpu_pct),
+        };
+        (cpu_pct, gpu_pct)
+    }
+}
+
 /// Fan stop (0%) is only permitted below 50°C (#346).
 pub fn curve_target_pct(points: &[CurvePoint], temp: f64, minimum_manual_pwm: u32) -> u32 {
     let mut target_pct = (evaluate_spline(points, temp).round() as u32).clamp(0, 100);
@@ -443,6 +486,37 @@ mod tests {
         assert_eq!(slew_rate_limit_pct(Some(60), 40, false), 58);
         assert_eq!(slew_rate_limit_pct(Some(30), 80, true), 80);
         assert_eq!(slew_rate_limit_pct(Some(32), 0, false), 0);
+    }
+
+    #[test]
+    fn separate_curves_ramp_down_from_max() {
+        let mut applied = AppliedDuty::default();
+        // Separate curves leave the fans at 32% and 30%, then Max or thermal protection runs.
+        assert_eq!(applied.ramp_each((32, false), (30, false)), (32, 30));
+        applied.set(100);
+        // Back on the curves, the fans step down from 100% instead of dropping to 36% and 34%.
+        assert_eq!(applied.ramp_each((80, false), (70, false)), (98, 98));
+        assert_eq!(applied.ramp_each((80, false), (70, false)), (96, 96));
+    }
+
+    #[test]
+    fn ramp_state_carries_over_between_linked_and_separate_curves() {
+        let mut applied = AppliedDuty::default();
+        assert_eq!(applied.ramp_both(60, false), 60);
+        assert_eq!(applied.ramp_each((80, false), (40, false)), (64, 58));
+        // Linking the fans again continues from the faster one.
+        assert_eq!(applied.ramp_both(80, false), 68);
+        assert_eq!(applied.ramp_each((68, false), (90, false)), (68, 72));
+    }
+
+    #[test]
+    fn ramp_starts_at_target_after_firmware_control() {
+        let mut applied = AppliedDuty::default();
+        applied.set(30);
+        applied.release();
+        assert_eq!(applied.ramp_both(75, false), 75);
+        applied.release();
+        assert_eq!(applied.ramp_each((75, false), (65, false)), (75, 65));
     }
 
     #[test]

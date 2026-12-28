@@ -8,6 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- **Fans dropping after Max mode with separate curves (`omen-space-daemon`):** The new fan smoothing kept its own record of the last speed for separate CPU and GPU curves, and Max mode and thermal protection didn't update it. Going back to the curves could drop the fans from 100% to an old, much lower speed and then raise them by only 4% per second. All fan modes now share one record, so the fans step down from their real speed. After the firmware has controlled the fans, the first target applies at once.
+
 ---
 
 ## [2.9.1] - 2026-12-28

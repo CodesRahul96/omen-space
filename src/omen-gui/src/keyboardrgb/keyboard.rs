@@ -14,6 +14,7 @@ struct AnimPreviewState {
     last_draw_us: i64,
 }
 
+type ColorSyncCell = Rc<RefCell<Option<Rc<dyn Fn(&str)>>>>;
 type RgbCache = Rc<RefCell<Vec<(f64, f64, f64)>>>;
 
 fn sync_parsed_rgb(keys: &[KeyGeom], key_colors: &HashMap<String, String>, parsed_rgb: &RgbCache) {
@@ -1030,7 +1031,7 @@ pub fn build_interactive_keyboard(
     let pk_dd = per_key_colors.clone();
     let keys_dd = keys_rc.clone();
     let p_color_dd = paint_color.clone();
-    let color_controls_sync_rc: Rc<RefCell<Option<Rc<dyn Fn(&str)>>>> = Rc::new(RefCell::new(None));
+    let color_controls_sync_rc: ColorSyncCell = Rc::new(RefCell::new(None));
     let ccs_dd = color_controls_sync_rc.clone();
     effects_dropdown.connect_selected_notify(move |dd| {
         let i = dd.selected() as usize;

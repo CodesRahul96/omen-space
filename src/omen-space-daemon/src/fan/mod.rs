@@ -8,7 +8,7 @@ use crate::notifier::DesktopNotifier;
 use curves::{
     curve_mode_delegates_to_firmware, curve_target_pct, default_auto_step_curve,
     default_custom_curve, default_perf_step_curve, evaluate_step, parse_custom_curve,
-    select_cpu_temp_paths, slew_rate_limit_pct, smooth_temp_ema, AUTO_PEAK_HOLD_SECS,
+    select_cpu_temp_paths, smooth_temp_ema, AppliedDuty, AUTO_PEAK_HOLD_SECS,
 };
 use glob::glob;
 use hwmon::{
@@ -259,9 +259,7 @@ impl FanService {
         let mut ema_temp: Option<f64> = None;
         let mut ema_cpu_temp: Option<f64> = None;
         let mut ema_gpu_temp: Option<f64> = None;
-        let mut last_applied_pct: Option<u32> = None;
-        let mut last_applied_cpu_pct: Option<u32> = None;
-        let mut last_applied_gpu_pct: Option<u32> = None;
+        let mut applied = AppliedDuty::default();
         let mut thermal_tracker = ThermalMonitorTracker::new();
 
         loop {
@@ -340,7 +338,7 @@ impl FanService {
 
             if thermal_active {
                 let mut state = self.state.lock().await;
-                last_applied_pct = Some(100);
+                applied.set(100);
                 write_pwm_duty(&mut state, 100).await;
                 continue;
             }
@@ -353,22 +351,25 @@ impl FanService {
                 let mut state = self.state.lock().await;
                 let has_pwm = has_pwm_node(&state).await;
                 if curve_mode_delegates_to_firmware(&mode, state.hwmon_path.is_some(), has_pwm) {
+                    applied.release();
                     write_pwm_duty(&mut state, 0).await;
                     continue;
                 }
             }
 
             match mode.as_str() {
-                "ec" => {}
+                "ec" => applied.release(),
                 "auto" => {
                     if let Some(pct) = manual_pct {
                         let mut state = self.state.lock().await;
+                        applied.set(pct);
                         write_pwm_duty(&mut state, pct).await;
                         continue;
                     }
 
                     let mut state = self.state.lock().await;
                     if state.prefer_ec_auto_fan {
+                        applied.release();
                         write_pwm_duty(&mut state, 0).await;
                         continue;
                     }
@@ -424,20 +425,18 @@ impl FanService {
                         state.auto_fan_activated_at = Some(std::time::Instant::now());
                     }
 
-                    let applied_pct =
-                        slew_rate_limit_pct(last_applied_pct, desired_pct, smoothed_temp >= 88.0);
-                    last_applied_pct = Some(applied_pct);
+                    let applied_pct = applied.ramp_both(desired_pct, smoothed_temp >= 88.0);
                     write_pwm_duty(&mut state, applied_pct).await;
                 }
                 "max" => {
                     let mut state = self.state.lock().await;
-                    last_applied_pct = Some(100);
+                    applied.set(100);
                     write_pwm_duty(&mut state, 100).await;
                 }
                 "performance" => {
                     if let Some(pct) = manual_pct {
                         let mut state = self.state.lock().await;
-                        last_applied_pct = Some(pct);
+                        applied.set(pct);
                         write_pwm_duty(&mut state, pct).await;
                         continue;
                     }
@@ -457,15 +456,13 @@ impl FanService {
                         }
                     }
 
-                    let applied_pct =
-                        slew_rate_limit_pct(last_applied_pct, desired_pct, smoothed_temp >= 88.0);
-                    last_applied_pct = Some(applied_pct);
+                    let applied_pct = applied.ramp_both(desired_pct, smoothed_temp >= 88.0);
                     write_pwm_duty(&mut state, applied_pct).await;
                 }
                 "custom" => {
                     if let Some(pct) = manual_pct {
                         let mut state = self.state.lock().await;
-                        last_applied_pct = Some(pct);
+                        applied.set(pct);
                         write_pwm_duty(&mut state, pct).await;
                         continue;
                     }
@@ -482,27 +479,14 @@ impl FanService {
                     if let Some(gpu) = gpu {
                         let cpu_target = curve_target_pct(&cpu, cpu_fan_temp, minimum_pwm);
                         let gpu_target = curve_target_pct(&gpu, gpu_fan_temp, minimum_pwm);
-                        let cpu_pct = slew_rate_limit_pct(
-                            last_applied_cpu_pct,
-                            cpu_target,
-                            cpu_fan_temp >= 88.0,
+                        let (cpu_pct, gpu_pct) = applied.ramp_each(
+                            (cpu_target, cpu_fan_temp >= 88.0),
+                            (gpu_target, gpu_fan_temp >= 88.0),
                         );
-                        let gpu_pct = slew_rate_limit_pct(
-                            last_applied_gpu_pct,
-                            gpu_target,
-                            gpu_fan_temp >= 88.0,
-                        );
-                        last_applied_cpu_pct = Some(cpu_pct);
-                        last_applied_gpu_pct = Some(gpu_pct);
                         write_fan_targets(&mut state, cpu_pct, gpu_pct).await;
                     } else {
                         let target_pct = curve_target_pct(&cpu, smoothed_temp, minimum_pwm);
-                        let applied_pct = slew_rate_limit_pct(
-                            last_applied_pct,
-                            target_pct,
-                            smoothed_temp >= 88.0,
-                        );
-                        last_applied_pct = Some(applied_pct);
+                        let applied_pct = applied.ramp_both(target_pct, smoothed_temp >= 88.0);
                         write_pwm_duty(&mut state, applied_pct).await;
                     }
                 }

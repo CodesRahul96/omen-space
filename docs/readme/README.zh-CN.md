@@ -8,7 +8,7 @@
 
   <p>
     <a href="https://github.com/omenspace/omen-space/releases/latest">
-      <img src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v2.9.0-e11d48?style=flat-square" alt="版本 v2.9.0" />
+      <img src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v2.9.1-e11d48?style=flat-square" alt="版本 v2.9.1" />
     </a>
     <a href="../../LICENSE">
       <img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-GPL--3.0-10b981?style=flat-square" alt="许可证" />
@@ -139,11 +139,11 @@ sudo ./setup.sh uninstall   # 干净移除守护进程、界面与 DKMS 模块
 
 ---
 
-## v2.9.0 更新亮点
+## v2.9.1 更新亮点
 
-- **界面重设计、内嵌图标与原生标题栏（`omen-gui`）：** 切换为系统原生窗口标题栏（`gtk::ApplicationWindow`），通过 GResource 内嵌 **63 个 Remix Icon（Apache-2.0）** 图标以保证各发行版显示一致；侧边栏分组并支持 56px 紧凑折叠栏，独立拆分 **网络** 与 **电池** 页面，更名为 **MUX Switch**，优化 **RGB Studio** 明暗主题适配以及 **设置**、**安全**、**宏按键** 与单页 **应用配置 / 网络** 布局。
-- **安全历史、稳定性与打包修复（`#543`、`omen-space-daemon`、`setup.sh`、`flake.nix`、`PKGBUILD`）：** 新增 `Security.ClearHistory` 接口与按钮、5 语言翻译与图标打包校验、守护进程启动/重启重试机制，并补全各发行版 `libudev-dev` 与 `glib-compile-resources` 构建依赖。
-- **驱动与崩溃修复（`driver/hp-wmi.c`、`omen-gui`）：** 同步上游 8 款 `hp-wmi` 机型及双通道 `pwm2` 支持与安全卸载逻辑，修复更新说明 `\0` 字节引发的 `GStrInteriorNulError` 崩溃、隐私页摄像头行间距以及网络页定时器泄漏。
+- **BIOS 降压与崩溃保护加固（`driver/hp-wmi.c`、`omen-space-daemon`、`omen-gui`）：** 当 MSR `0x150` 被锁定时为 `8BC2`（Victus 16-r0xxx）提供 WMI BIOS 降压支持，每次重启步进上限 50 mV，并持久化崩溃保护状态。
+- **风扇单曲线联动与 `auto-cpufreq` 协同（`omen-gui`、`omen-space-daemon`、`#544`）：** 自定义风扇曲线与预设编辑器新增联动单曲线选项，并在启用 `auto-cpufreq` 时按性能/平衡/节能模式自动切换 `--force=performance` 与 `--force=reset`。
+- **`8F1D` 机型支持与诊断报告安全加固（`driver/hp-wmi.c`、`omen-space-daemon`、`#578`）：** 新增 HyperX OMEN 16-am2xxx（`8F1D`）热配置与 GPU cTGP/PPAB 支持，并将 root 诊断报告移至 `/var/lib/omen-space-daemon/reports`。
 
 完整历史变更请参阅 [CHANGELOG.md](../../CHANGELOG.md)。
 

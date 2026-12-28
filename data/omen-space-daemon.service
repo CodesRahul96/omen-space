@@ -44,7 +44,7 @@ RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6
 # -/etc/udev allows platform.rs to write 90-hp-keyboard-fixes.hwdb and run systemd-hwdb update
 ProtectKernelTunables=no
 StateDirectory=omen-space-daemon
-ReadWritePaths=/sys /etc/omen-space /var/lib/omen-space-daemon -/etc/udev
+ReadWritePaths=/sys /etc/omen-space /var/lib/omen-space-daemon -/etc/udev -/opt/auto-cpufreq
 
 [Install]
 WantedBy=multi-user.target

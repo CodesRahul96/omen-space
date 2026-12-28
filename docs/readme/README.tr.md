@@ -8,7 +8,7 @@
 
   <p>
     <a href="https://github.com/omenspace/omen-space/releases/latest">
-      <img src="https://img.shields.io/badge/S%C3%BCr%C3%BCm-v2.9.0-e11d48?style=flat-square" alt="Sürüm v2.9.0" />
+      <img src="https://img.shields.io/badge/S%C3%BCr%C3%BCm-v2.9.1-e11d48?style=flat-square" alt="Sürüm v2.9.1" />
     </a>
     <a href="../../LICENSE">
       <img src="https://img.shields.io/badge/Lisans-GPL--3.0-10b981?style=flat-square" alt="Lisans" />
@@ -139,11 +139,11 @@ sudo ./setup.sh uninstall   # Daemon, arayüz ve DKMS modüllerini temiz şekild
 
 ---
 
-## v2.9.0 Yenilikleri
+## v2.9.1 Yenilikleri
 
-- **Yenilenen Arayüz, Gömülü İkonlar ve OS Üst Çubuğu (`omen-gui`):** OS doğal pencere başlık çubuğuna (`gtk::ApplicationWindow`) geçildi; her dağıtımda aynı görünmesi için **63 Remix Icon (Apache-2.0)** SVG ikonu GResource ile gömüldü; kategorize edilmiş sol menü (`KONTROL` / `İZLEME` / `SİSTEM`) ve 56px daraltılmış ikon modu, ayrı **Ağ** ve **Pil** sayfaları, **MUX Switch** adı, hareketli kartlar, tema uyumlu **RGB Studio** ve yenilenen **Ayarlar**, **Güvenlik**, **Makro Tuşları** ve tek sayfa **Profil Yöneticisi** / **Ağ** düzeni eklendi.
-- **Güvenlik Geçmişi, Daemon Kararlılığı ve Paketleme (`#543`, `omen-space-daemon`, `setup.sh`, `flake.nix`, `PKGBUILD`):** `Security.ClearHistory` D-Bus ve arayüz desteği, 5 dilde otomatik çeviri ve ikon testleri, daemon başlangıç/yeniden başlatma dayanıklılığı ve tüm dağıtımlarda `libudev-dev` + `glib-compile-resources` bağımlılıkları sağlandı.
-- **Sürücü ve Çökme Düzeltmeleri (`driver/hp-wmi.c`, `omen-gui`):** Çift kanallı `pwm2` senkronizasyonlu 8 yeni `hp-wmi` kart desteği ve güvenli modül kapatma, güncelleyicideki `GStrInteriorNulError` çökmesi, Gizlilik kamera satırı boşluğu ve ağ sayfası zamanlayıcı sızıntısı düzeltildi.
+- **BIOS Undervolt ve Çökme Koruması Güvenliği (`driver/hp-wmi.c`, `omen-space-daemon`, `omen-gui`):** MSR `0x150` kilitli olduğunda `8BC2` (Victus 16-r0xxx) için WMI üzerinden BIOS undervolt desteği, yeniden başlatma başına 50 mV sınırı, kalıcı çökme koruması takibi ve `setup.sh uninstall` temizliği eklendi.
+- **Fan Eğrisi Bağlama ve `auto-cpufreq` Uyumu (`omen-gui`, `omen-space-daemon`, `#544`):** Özel fan eğrisi ve önayar düzenleyicilerine **Fanları bağla (tek eğri)** seçeneği eklendi; `auto-cpufreq` aktifken `Performans` modunda `--force=performance`, `Dengeli`/`Eco` modlarında `--force=reset` senkronizasyonu sağlandı.
+- **`8F1D` Kart Desteği ve Rapor Güvenliği (`driver/hp-wmi.c`, `omen-space-daemon`, `#578`):** HyperX OMEN 16-am2xxx (`8F1D`) termal profil ve GPU cTGP/PPAB desteği eklendi; kök yetkili tanılama/triyaj raporları `/tmp` yerine `/var/lib/omen-space-daemon/reports` altına taşındı.
 
 Tüm sürüm geçmişi için [CHANGELOG.md](../../CHANGELOG.md) dosyasına bakın.
 

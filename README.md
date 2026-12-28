@@ -8,7 +8,7 @@
 
   <p>
     <a href="https://github.com/omenspace/omen-space/releases/latest">
-      <img src="https://img.shields.io/badge/Release-v2.9.0-e11d48?style=flat-square" alt="Release v2.9.0" />
+      <img src="https://img.shields.io/badge/Release-v2.9.1-e11d48?style=flat-square" alt="Release v2.9.1" />
     </a>
     <a href="LICENSE">
       <img src="https://img.shields.io/badge/License-GPL--3.0-10b981?style=flat-square" alt="License GPL-3.0" />
@@ -22,7 +22,7 @@
   </p>
 
   <br />
-  <img src="images/perf.png" width="94%" alt="OMEN Space v2.9.0 — Performance & Equal-Width Telemetry Dock" />
+  <img src="images/perf.png" width="94%" alt="OMEN Space v2.9.1 — Performance & Equal-Width Telemetry Dock" />
 </div>
 
 ---
@@ -141,11 +141,11 @@ sudo ./setup.sh uninstall   # Remove daemon, UI, and DKMS modules cleanly
 
 ---
 
-## What's New in v2.9.0
+## What's New in v2.9.1
 
-- **Redesigned UI & Native OS Titlebar (`omen-gui`):** Migrated to OS-native window decorations (`gtk::ApplicationWindow`), bundled **63 pure-fill Remix Icons (Apache-2.0)** via GResource for consistent cross-distro visuals, added categorized sidebar sections (`CONTROL` / `MONITORING` / `SYSTEM`) with a 56 px collapsed rail, split **Network** & **Battery** into dedicated pages, moved **Undervolt & Power** into Performance's pill tabs, renamed **MUX Switch**, made **RGB Studio** theme-aware, and polished **Settings**, **Security**, **Macro Keys**, and single-scroll **Profile Manager** / **Network** layouts.
-- **Security History, Stability & Packaging (`#543`, `omen-space-daemon`, `setup.sh`, `flake.nix`, `PKGBUILD`):** Added `Security.ClearHistory` D-Bus + GUI clear button, hardened daemon boot/restart ordering and D-Bus retries, ensured `libudev-dev` and `glib-compile-resources` build dependencies across Debian/Ubuntu, Arch, Fedora, openSUSE, and Nix, fixed the Nix `systemd` substitution, and added automated 5-locale i18n parity and icon-bundle tests.
-- **Driver & Crash Fixes (`driver/hp-wmi.c`, `omen-gui`):** Added 8 upstream `hp-wmi` boards with dual-channel `pwm2` sync and safer teardown, fixed the updater `GStrInteriorNulError` panic on release notes, fixed Privacy camera row spacing, and stopped a timer leak on Network UI rebuilds.
+- **BIOS Undervolt & Crash Guard Safety (`driver/hp-wmi.c`, `omen-space-daemon`, `omen-gui`):** Added WMI BIOS undervolt storage for `8BC2` (Victus 16-r0xxx) when MSR `0x150` is locked by Secure Boot/BIOS, with 50 mV per-reboot stepping, persistent crash-guard tracking, `setup.sh uninstall` cleanup, and hardened readback/backup handling.
+- **Fan Curve & `auto-cpufreq` Coordination (`omen-gui`, `omen-space-daemon`, `#544`):** Added a **Link fans (single curve)** checkbox to the custom fan curve & preset editors, and coordinated OMEN power profiles with `auto-cpufreq` (`--force=performance` in Performance, `--force=reset` in Balanced/Eco) with `-/opt/auto-cpufreq` sandbox write access.
+- **Board `8F1D` Support & Daemon Report Security (`driver/hp-wmi.c`, `omen-space-daemon`, `#578`):** Added thermal profile and GPU cTGP/PPAB support for HyperX OMEN 16-am2xxx (`8F1D`), and moved root-written triage/keymap/diagnostic reports out of `/tmp` into bounded `/var/lib/omen-space-daemon/reports` (`O_NOFOLLOW`, polkit `Everyday` checks).
 
 For the full history, see [CHANGELOG.md](CHANGELOG.md).
 

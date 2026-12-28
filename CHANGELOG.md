@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+---
+
+## [2.9.1] - 2026-12-28
+
 ### Added
 - **Link fans (single curve) option (`omen-gui`, `#544`):** Added a "Link fans (single curve)" checkbox to the custom fan curve editor and preset editor dialog backed by the daemon's existing empty `custom_curve_gpu` mode. When no GPU curve has been saved yet, the custom fan curve panel now opens linked with the CPU/GPU selector hidden to match daemon behavior. Presets with their own GPU curve keep `gpu_points` when linked (ignored until unlinked) and display a note in the preset dialog clarifying that only the CPU curve is being edited.
 - **Undervolt through the HP BIOS (`driver/hp-wmi.c`, `omen-space-daemon`, `omen-gui`):** Some HP BIOSes lock the CPU voltage registers (MSR `0x150`) at boot, so voltage offsets failed with "readback verification failed". On verified boards, the core offset is now stored in the BIOS over WMI, as Omen Gaming Hub does, and applies after a reboot. A new offset can be at most 50 mV below the running one. Enabled for `8BC2` (Victus 16-r0xxx).
@@ -23,6 +27,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - An overvolt stored by another tool is shown and can be removed, and an offset below the usual limit is kept as it is instead of being changed to that limit.
   - Importing a settings backup reports the undervolt as skipped on these laptops, because the BIOS stores it.
   - Reading the undervolt state asks the BIOS at most once per second.
+- **`auto-cpufreq` profile coordination (`omen-space-daemon`, `data/omen-space-daemon.service`):** When `auto-cpufreq` is active, switching to `performance` in OMEN Space now triggers `auto-cpufreq --force=performance`, while `balanced` and `power-saver` run `auto-cpufreq --force=reset` so `auto-cpufreq.conf` (`powersave`) remains in effect. Added `-/opt/auto-cpufreq` to `ReadWritePaths` in `omen-space-daemon.service` so `override.pickle` can be updated under `ProtectSystem=strict`.
 
 ### Security
 - **Accessible & bounded daemon reports (`omen-space-daemon`):** Moved root-written diagnostic, keymap, and triage bundle files out of `/tmp` into `/var/lib/omen-space-daemon/reports` (atomic `O_CREAT | O_EXCL | O_NOFOLLOW` writes, mode `0644`). This fixes `PrivateTmp=true` hiding exported files from users under systemd, closes symlink-overwrite risks on non-isolated setups such as OpenRC, sanitizes board IDs in keymap filenames, removes staging `omen-triage-*` directories after archiving while keeping only the 5 newest `.tar.gz` bundles, and adds `authz::Level::Everyday` checks to `GenerateTriageBundle` and `ExportKeymapReport`.

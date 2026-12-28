@@ -1333,7 +1333,7 @@ dependencies = [
 
 [[package]]
 name = "omen-cli"
-version = "2.9.0"
+version = "2.9.1"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1350,7 +1350,7 @@ dependencies = [
 
 [[package]]
 name = "omen-gui"
-version = "2.9.0"
+version = "2.9.1"
 dependencies = [
  "futures",
  "glib",
@@ -1367,7 +1367,7 @@ dependencies = [
 
 [[package]]
 name = "omen-overlay"
-version = "2.9.0"
+version = "2.9.1"
 dependencies = [
  "env_logger",
  "futures",
@@ -1382,7 +1382,7 @@ dependencies = [
 
 [[package]]
 name = "omen-space-daemon"
-version = "2.9.0"
+version = "2.9.1"
 dependencies = [
  "env_logger",
  "evdev",
@@ -1401,7 +1401,7 @@ dependencies = [
 
 [[package]]
 name = "omen-tray"
-version = "2.9.0"
+version = "2.9.1"
 dependencies = [
  "env_logger",
  "futures",
@@ -1417,7 +1417,7 @@ dependencies = [
 
 [[package]]
 name = "omen-types"
-version = "2.9.0"
+version = "2.9.1"
 dependencies = [
  "libc",
  "serde",

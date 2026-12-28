@@ -8,7 +8,7 @@
 
   <p>
     <a href="https://github.com/omenspace/omen-space/releases/latest">
-      <img src="https://img.shields.io/badge/Versi%C3%B3n-v2.9.0-e11d48?style=flat-square" alt="Versión v2.9.0" />
+      <img src="https://img.shields.io/badge/Versi%C3%B3n-v2.9.1-e11d48?style=flat-square" alt="Versión v2.9.1" />
     </a>
     <a href="../../LICENSE">
       <img src="https://img.shields.io/badge/Licencia-GPL--3.0-10b981?style=flat-square" alt="Licencia" />
@@ -95,11 +95,11 @@ curl -sSL https://raw.githubusercontent.com/omenspace/omen-space/main/install.sh
 
 ---
 
-## Novedades en v2.9.0
+## Novedades en v2.9.1
 
-- **Interfaz rediseñada, iconos integrados y barra nativa del SO (`omen-gui`):** Migración a decoración nativa del SO (`gtk::ApplicationWindow`), **63 iconos Remix Icon (Apache-2.0)** integrados vía GResource para un aspecto idéntico en todas las distros, barra lateral categorizada con modo compacto de 56px, páginas dedicadas de **Red** y **Batería**, **MUX Switch**, **RGB Studio** adaptable al tema y vistas renovadas de **Ajustes**, **Seguridad**, **Teclas Macro** y **Perfiles**.
-- **Historial de seguridad, estabilidad y empaquetado (`#543`, `omen-space-daemon`, `setup.sh`, `flake.nix`, `PKGBUILD`):** Nuevo método `Security.ClearHistory`, comprobaciones automáticas de traducciones e iconos, reintentos de inicio del daemon y dependencias `libudev-dev` + `glib-compile-resources` en todas las distros.
-- **Controlador y correcciones (`driver/hp-wmi.c`, `omen-gui`):** 8 nuevas placas `hp-wmi` con soporte dual `pwm2` y cierre seguro, corrección del cierre inesperado `GStrInteriorNulError`, espaciado de la cámara en Privacidad y fuga de temporizador en Red.
+- **Undervolt por BIOS y protección contra fallos (`driver/hp-wmi.c`, `omen-space-daemon`, `omen-gui`):** Soporte WMI BIOS para `8BC2` cuando MSR `0x150` está bloqueado, límite de 50 mV por reinicio y registro persistente de fallos.
+- **Curva de ventiladores enlazada y `auto-cpufreq` (`omen-gui`, `omen-space-daemon`, `#544`):** Opción de curva única para CPU/GPU y sincronización de perfiles con `auto-cpufreq` (`--force=performance` / `--force=reset`).
+- **Placa `8F1D` y seguridad de informes (`driver/hp-wmi.c`, `omen-space-daemon`, `#578`):** Soporte completo para HyperX OMEN 16-am2xxx (`8F1D`) e informes seguros en `/var/lib/omen-space-daemon/reports`.
 
 Consulta el historial completo en [CHANGELOG.md](../../CHANGELOG.md).
 

@@ -482,10 +482,11 @@ impl PowerService {
                         tokio::time::sleep(tokio::time::Duration::from_millis(500)).await;
                         Self::sync_gpu_power(&p, false).await;
                         if sync_epp {
-                            let p_epp = p;
+                            let p_epp = p.clone();
                             let _ = tokio::task::spawn_blocking(move || Self::sync_cpu_epp(&p_epp))
                                 .await;
                         }
+                        Self::sync_auto_cpufreq(&p).await;
                         let _ = svc_recover.recover_collapsed_rapl_if_needed().await;
                     });
                 }
@@ -722,16 +723,7 @@ impl PowerService {
         .any(|p| Path::new(p).exists());
         let tlp_run = Path::new("/run/tlp").exists();
 
-        let ac_bin = [
-            "/usr/bin/auto-cpufreq",
-            "/usr/local/bin/auto-cpufreq",
-            "/snap/bin/auto-cpufreq",
-            "/var/lib/snapd/snap/bin/auto-cpufreq",
-            "/opt/auto-cpufreq/venv/bin/auto-cpufreq",
-            "/run/current-system/sw/bin/auto-cpufreq",
-        ]
-        .iter()
-        .any(|p| Path::new(p).exists());
+        let ac_bin = Self::find_auto_cpufreq_bin().is_some();
         let ac_unit = [
             "/usr/lib/systemd/system/auto-cpufreq.service",
             "/lib/systemd/system/auto-cpufreq.service",
@@ -771,8 +763,69 @@ impl PowerService {
         detected
     }
 
+    fn find_auto_cpufreq_bin() -> Option<&'static str> {
+        [
+            "/usr/bin/auto-cpufreq",
+            "/usr/local/bin/auto-cpufreq",
+            "/snap/bin/auto-cpufreq",
+            "/var/lib/snapd/snap/bin/auto-cpufreq",
+            "/opt/auto-cpufreq/venv/bin/auto-cpufreq",
+            "/run/current-system/sw/bin/auto-cpufreq",
+        ]
+        .iter()
+        .copied()
+        .find(|p| Path::new(p).exists())
+    }
+
     fn has_custom_power_manager() -> bool {
         Self::detect_external_power_manager().is_some()
+    }
+
+    /// Map an OMEN power profile to the `auto-cpufreq --force=...` flag:
+    /// only `performance` forces performance governor; `balanced` and `power-saver`
+    /// reset to `auto-cpufreq.conf` defaults (powersave).
+    pub(crate) fn auto_cpufreq_force_arg(profile: &str) -> &'static str {
+        if profile == "performance" {
+            "--force=performance"
+        } else {
+            "--force=reset"
+        }
+    }
+
+    /// Coordinate with `auto-cpufreq` when it is active so `balanced`/`power-saver`
+    /// keep `powersave` and `performance` switches CPU governor to `performance`.
+    async fn sync_auto_cpufreq(profile: &str) {
+        let Some(ext) = Self::detect_external_power_manager() else {
+            return;
+        };
+        if !ext.contains("auto-cpufreq") {
+            return;
+        }
+        let Some(bin) = Self::find_auto_cpufreq_bin() else {
+            return;
+        };
+        let arg = Self::auto_cpufreq_force_arg(profile);
+        let res = tokio::time::timeout(
+            tokio::time::Duration::from_secs(5),
+            tokio::process::Command::new(bin).arg(arg).output(),
+        )
+        .await;
+        match res {
+            Ok(Ok(out)) if out.status.success() => {
+                info!("[auto-cpufreq] Synced '{}' via {} {}", profile, bin, arg);
+            }
+            Ok(Ok(out)) => {
+                warn!(
+                    "[auto-cpufreq] {} {} failed (status={}): {}",
+                    bin,
+                    arg,
+                    out.status,
+                    String::from_utf8_lossy(&out.stderr).trim()
+                );
+            }
+            Ok(Err(e)) => warn!("[auto-cpufreq] Failed to execute {} {}: {}", bin, arg, e),
+            Err(_) => warn!("[auto-cpufreq] Timed out running {} {}", bin, arg),
+        }
     }
 
     // ── PPD two-way sync (fix #283) ────────────────────────────────────────────
@@ -1445,6 +1498,7 @@ impl PowerService {
             let active_epp = active.clone();
             let _ = tokio::task::spawn_blocking(move || Self::sync_cpu_epp(&active_epp)).await;
         }
+        Self::sync_auto_cpufreq(&active).await;
         Self::sync_gpu_power(&active, true).await;
 
         let (pl_enabled, pl1_w, pl2_w) = {
@@ -2485,6 +2539,22 @@ pub(crate) mod tests {
         assert_eq!(
             PowerService::format_external_power_manager(true, true).as_deref(),
             Some("TLP & auto-cpufreq")
+        );
+    }
+
+    #[test]
+    fn auto_cpufreq_force_arg_resets_for_balanced_and_powersaver() {
+        assert_eq!(
+            PowerService::auto_cpufreq_force_arg("performance"),
+            "--force=performance"
+        );
+        assert_eq!(
+            PowerService::auto_cpufreq_force_arg("balanced"),
+            "--force=reset"
+        );
+        assert_eq!(
+            PowerService::auto_cpufreq_force_arg("power-saver"),
+            "--force=reset"
         );
     }
 

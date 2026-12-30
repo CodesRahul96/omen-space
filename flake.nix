@@ -149,7 +149,7 @@
                 src = "${self.packages.${system}.omen-space.src}/driver";
                 hardeningDisable = [ "pic" ];
                 nativeBuildInputs = kernel.moduleBuildDependencies;
-                makeFlags = (kernel.makeFlags or []) ++ [
+                makeFlags = kernel.commonMakeFlags ++ [
                   "KDIR=${kernel.dev}/lib/modules/${kernel.modDirVersion}/build"
                   "M=$(PWD)"
                   "INSTALL_MOD_PATH=$(out)"

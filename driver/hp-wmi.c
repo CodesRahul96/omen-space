@@ -4171,6 +4171,21 @@ static int hp_wmi_apply_fan_settings(struct hp_wmi_hwmon_priv *priv)
 		 * implement the command, so treat it as best-effort.
 		 */
 		hp_wmi_get_fan_count_userdefine_trigger();
+		if (priv->uses_victus_s_fan_commands && priv->fan_speed_available) {
+			u8 fan_speed[2];
+			u16 max0 = priv->max_rpms[0] ? priv->max_rpms[0]
+						     : (u16)priv->max_rpm * 100;
+			u16 max1 = priv->max_rpms[1] ? priv->max_rpms[1] : max0;
+
+			fan_speed[CPU_FAN] = (u8)(max0 / 100);
+			fan_speed[GPU_FAN] = (u8)(max1 / 100);
+			priv->target_rpms[0] = max0;
+			priv->target_rpms[1] = max1;
+			priv->pwm = 255;
+			hp_wmi_perform_query(HPWMI_VICTUS_S_FAN_SPEED_SET_QUERY,
+					     HPWMI_GM, &fan_speed,
+					     sizeof(fan_speed), 0);
+		}
 		ret = hp_wmi_fan_speed_max_set(1);
 		if (ret < 0)
 			return ret;
